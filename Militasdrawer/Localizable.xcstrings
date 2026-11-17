@@ -1,6 +1,38 @@
 {
   "sourceLanguage": "en",
   "strings": {
+  "Export Drawing": {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Export Drawing"
+        }
+      },
+      "pt-BR": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Exportar desenho"
+        }
+      }
+    }
+  },
+  "Unable to export the drawing. Please try again.": {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Unable to export the drawing. Please try again."
+        }
+      },
+      "pt-BR": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Não foi possível exportar o desenho. Tente novamente."
+        }
+      }
+    }
+  },
   "The drawing “%@” will be permanently deleted. This cannot be undone.": {
     "localizations": {
       "en": {

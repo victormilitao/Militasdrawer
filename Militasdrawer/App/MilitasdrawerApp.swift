@@ -13,6 +13,7 @@ import SwiftUI
 struct EditorView: View {
     @ObservedObject var store: EditorStore
     @Environment(\.horizontalSizeClass) var sizeClass
+    @State private var exportedDrawing: ExportedDrawing?
     @State private var showsDrawings = false
     @State private var drawingToDelete: SavedDrawing?
     @State private var drawingActionsID: UUID?
@@ -95,6 +96,12 @@ struct EditorView: View {
                 finishRenaming()
             }
         })
+        .sheet(item: $exportedDrawing, onDismiss: {
+            // Each share owns a separate folder; remove it only after dismissal.
+            ExportedDrawing.cleanUpFinishedExports()
+        }) { export in
+            DrawingShareSheet(url: export.url)
+        }
         .background(Color.white).tint(accent).preferredColorScheme(.light)
         .alert(String(localized: "Unable to Complete"), isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
     }
@@ -126,6 +133,16 @@ struct EditorView: View {
         nameIsFocused = false
         if !proposedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             store.renameDrawing(proposedName)
+        }
+    }
+    private func exportDrawing() {
+        store.finishTextEditing()
+        finishRenaming()
+        do {
+            let data = try CanvasView(store: store).exportedPNG()
+            exportedDrawing = try ExportedDrawing(data: data, name: store.drawingName)
+        } catch {
+            store.error = String(localized: "Unable to export the drawing. Please try again.")
         }
     }
     private var header: some View {
@@ -176,6 +193,12 @@ struct EditorView: View {
                 } action: { titleFrame = $0 }
             }
             Spacer(minLength: 4)
+            Button { exportDrawing() } label: {
+                Image(systemName: "square.and.arrow.up").font(.system(size: 16)).frame(width: 44, height: 44)
+            }
+            .disabled(store.drawing.elements.isEmpty)
+            .accessibilityLabel(String(localized: "Export Drawing"))
+            .accessibilityIdentifier("exportDrawingButton")
             Button { store.undo() } label: { Image(systemName: "arrow.uturn.backward").font(.system(size: 16)).frame(width: 44, height: 44) }.disabled(store.history.past.isEmpty).accessibilityLabel(String(localized: "Undo")).keyboardShortcut("z", modifiers: .command)
             Button { store.redo() } label: { Image(systemName: "arrow.uturn.forward").font(.system(size: 16)).frame(width: 44, height: 44) }.disabled(store.history.future.isEmpty).accessibilityLabel(String(localized: "Redo")).keyboardShortcut("z", modifiers: [.command, .shift])
             if store.selected != nil {
@@ -435,4 +458,33 @@ private struct ShapePickerButton: View {
             if shapes.contains(tool) { selectedShape = tool }
         }
     }
+}
+
+private struct ExportedDrawing: Identifiable {
+    let id = UUID()
+    let url: URL
+    private static var finishedFolders: [URL] = []
+
+    init(data: Data, name: String) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let safeName = String(name.map { "/\\:\n\r".contains($0) ? "_" : $0 }.prefix(100))
+        url = folder.appendingPathComponent(safeName.isEmpty ? "Drawing.png" : safeName + ".png")
+        do { try data.write(to: url, options: .atomic) }
+        catch { try? FileManager.default.removeItem(at: folder); throw error }
+        Self.finishedFolders.append(folder)
+    }
+
+    static func cleanUpFinishedExports() {
+        for folder in finishedFolders { try? FileManager.default.removeItem(at: folder) }
+        finishedFolders.removeAll()
+    }
+}
+
+private struct DrawingShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

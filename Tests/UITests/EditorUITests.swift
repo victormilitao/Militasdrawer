@@ -1,6 +1,22 @@
 import XCTest
 
 final class EditorUITests: XCTestCase {
+    @MainActor func testExportDrawingOpensShareSheet() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing-reset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let canvas = app.otherElements["drawingCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 10))
+        let export = app.buttons["exportDrawingButton"]
+        XCTAssertFalse(export.isEnabled)
+        app.buttons["Rectangle"].tap()
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.2))
+            .press(forDuration: 0.1, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.4)))
+        XCTAssertTrue(export.isEnabled)
+        export.tap()
+        XCTAssertTrue(app.cells["Save to Files"].waitForExistence(timeout: 10))
+    }
+
     @MainActor func testEdgeSwipeOpensDrawingsWithoutDrawingOnCanvas() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing-reset", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]

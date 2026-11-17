@@ -251,20 +251,53 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
             return path(e).contains(point.cg) || path(e).cgPath.copy(strokingWithWidth: 12 / scale, lineCap: .round, lineJoin: .round, miterLimit: 10).contains(point.cg)
         }?.id
     }
+    /// Render in document coordinates, independently of the visible viewport.
+    func exportedPNG() throws -> Data {
+        var content = CGRect.null
+        for element in store.drawing.elements {
+            let bounds = element.kind == .text ? element.bounds : path(element).bounds
+            content = content.union(bounds.insetBy(dx: -max(2, element.width), dy: -max(2, element.width)))
+        }
+        guard !content.isNull else { throw CocoaError(.fileWriteUnknown) }
+        content = content.insetBy(dx: -24, dy: -24)
+        guard content.width.isFinite, content.height.isFinite,
+              content.width > 0, content.height > 0 else { throw CocoaError(.fileWriteUnknown) }
+        // Bound memory use even for documents spanning a very large canvas.
+        let factor = min(2, 4096 / max(content.width, content.height))
+        let size = CGSize(width: max(1, ceil(content.width * factor)), height: max(1, ceil(content.height * factor)))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        return renderer.pngData { output in
+            UIColor.white.setFill()
+            output.fill(CGRect(origin: .zero, size: size))
+            let context = output.cgContext
+            context.scaleBy(x: factor, y: factor)
+            context.translateBy(x: -content.minX, y: -content.minY)
+            drawElements(in: context, includesSelection: false)
+        }
+    }
+
     override func draw(_ rect: CGRect) {
         guard let ctx = UIGraphicsGetCurrentContext() else { return }
         ctx.saveGState(); ctx.translateBy(x: offset.x, y: offset.y); ctx.scaleBy(x: scale, y: scale)
+        drawElements(in: ctx, includesSelection: true)
+        ctx.restoreGState()
+    }
+
+    private func drawElements(in ctx: CGContext, includesSelection: Bool) {
         for e in store.drawing.elements {
             let color = UIColor(hex: e.color), p = path(e)
             if e.kind == .text {
-                if e.id != editingShapeID {
+                if !includesSelection || e.id != editingShapeID {
                     (e.text as NSString).draw(in: e.bounds, withAttributes: [.font: drawingFont(size: 20), .foregroundColor: color])
                 }
             } else {
                 color.setStroke(); p.lineWidth = (e.isShape || e.kind == .arrow) ? e.width * 0.8 : e.width; p.lineCapStyle = .round; p.lineJoinStyle = .round; p.stroke()
-                if e.isShape && !e.text.isEmpty && e.id != editingShapeID { drawShapeText(e, color: color, context: ctx) }
+                if e.isShape && !e.text.isEmpty && (!includesSelection || e.id != editingShapeID) { drawShapeText(e, color: color, context: ctx) }
             }
-            if store.selectedIDs.contains(e.id) {
+            if includesSelection && store.selectedIDs.contains(e.id) {
                 let box = p.bounds.insetBy(dx: -7 / scale, dy: -7 / scale)
                 let selection = UIBezierPath(roundedRect: box, cornerRadius: 5 / scale)
                 UIColor(hex: "1E3A8A").setStroke(); selection.lineWidth = 1 / scale
@@ -280,7 +313,7 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
             }
         }
         // Draw endpoint handles above every object so connected tips remain visible.
-        if let arrow = store.drawing.elements.first(where: { $0.id == store.selected && $0.kind == .arrow }), marquee == nil {
+        if includesSelection, let arrow = store.drawing.elements.first(where: { $0.id == store.selected && $0.kind == .arrow }), marquee == nil {
             let ends = store.drawing.endpoints(for: arrow)
             for point in [ends.0, ends.1] {
                 let handle = UIBezierPath(ovalIn: CGRect(x: point.x - 6 / scale, y: point.y - 6 / scale, width: 12 / scale, height: 12 / scale))
@@ -288,12 +321,11 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
                 UIColor(hex: "1E3A8A").setStroke(); handle.lineWidth = 2 / scale; handle.stroke()
             }
         }
-        if let marquee {
+        if includesSelection, let marquee {
             let area = UIBezierPath(rect: marquee)
             UIColor(hex: "1E3A8A").withAlphaComponent(0.08).setFill(); area.fill()
             UIColor(hex: "1E3A8A").setStroke(); area.lineWidth = 1 / scale; area.stroke()
         }
-        ctx.restoreGState()
     }
     private func shapeTextLayout(_ element: Element, color: UIColor) -> (box: CGRect, fontSize: CGFloat, measuredHeight: CGFloat, attributes: [NSAttributedString.Key: Any]) {
         let bounds = element.bounds

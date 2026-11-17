@@ -30,7 +30,7 @@ Os desenhos são salvos automaticamente em `Documents/desenhos.militasdrawer.jso
 
 O app abre diretamente no último desenho selecionado; na primeira abertura, cria um desenho em branco. O ícone superior esquerdo abre um painel lateral com todos os desenhos, ordenados pela última alteração, e o botão “Novo desenho”. Os nomes iniciais são automáticos (“Desenho 1”, “Desenho 2”…); toque no título do desenho para renomear. Nomes vazios são rejeitados e espaços nas extremidades são removidos. Abrir um desenho não altera sua data de atualização. A troca salva o desenho atual primeiro e é interrompida se a gravação falhar.
 
-O quadro do formato anterior (`quadro.militasdrawer.json`) é migrado na primeira abertura, preservando o arquivo original. Se o arquivo existente não puder ser lido, o app preserva o original, informa o erro e desativa a gravação nessa sessão. Não existe sincronização em nuvem; remover o app pode remover os desenhos. Exclusão, importação e exportação ainda não estão implementadas.
+O quadro do formato anterior (`quadro.militasdrawer.json`) é migrado na primeira abertura, preservando o arquivo original. Se o arquivo existente não puder ser lido, o app preserva o original, informa o erro e desativa a gravação nessa sessão. Não existe sincronização em nuvem; remover o app pode remover os desenhos. A exportação em PNG está disponível pelo botão de compartilhar no cabeçalho. Importação ainda não está implementada.
 
 ## Estrutura
 
@@ -61,7 +61,7 @@ Os testes de interface podem ser executados com ⌘U no Xcode, selecionando um s
 
 ## Limites e próximos passos
 
-Esta é uma base funcional para desenvolvimento, não uma versão pronta para a App Store. Ainda faltam redimensionamento/rotação, seleção múltipla, agrupamento, imagens, roteamento de conectores, exportação e preparação da loja. Acessibilidade do conteúdo individual do quadro e suporte avançado ao Apple Pencil (pressão, rejeição de palma, hover) precisam evoluir. Gestos e latência do Pencil precisam de validação em aparelho físico.
+Esta é uma base funcional para desenvolvimento, não uma versão pronta para a App Store. Ainda faltam redimensionamento/rotação, seleção múltipla, agrupamento, imagens, roteamento de conectores e preparação da loja. Acessibilidade do conteúdo individual do quadro e suporte avançado ao Apple Pencil (pressão, rejeição de palma, hover) precisam evoluir. Gestos e latência do Pencil precisam de validação em aparelho físico.
 
 O formato `.excalidraw` ainda não é compatível com o formato próprio do app.
 
@@ -77,7 +77,7 @@ swift scripts/generate-app-icon.swift
 ```
 
 O target usa `AppIcon` em Debug e Release. A versão inicial de testes continua
-`0.1.0`, build `1`, com Bundle ID `com.victormilitao.Militasdrawer`.
+`0.2.0`, build `3`, com Bundle ID `com.victormilitao.Militasdrawer`.
 
 O próximo passo é criar o registro no App Store Connect: Apps → + → Novo App,
 plataforma iOS, nome Militasdraw, idioma principal Inglês (EUA), o Bundle
@@ -96,3 +96,9 @@ o idioma. Idiomas sem tradução usam inglês como fallback.
 ## Validação da lista de desenhos
 
 A compilação iOS e os fluxos de criação, troca e restauração foram validados no simulador. Os testes do núcleo cobrem a persistência de múltiplos desenhos.
+
+## Exportação (0.2.0)
+
+Toque em Exportar desenho no cabeçalho para abrir o compartilhamento nativo do iOS. Envie o PNG para outro app ou use Salvar em Arquivos para guardar no dispositivo; Salvar Imagem permite adicionar a imagem às Fotos quando disponível no painel do sistema.
+
+A imagem inclui todo o desenho, com fundo branco e margem, sem ferramentas ou seleção, independentemente do zoom. O nome do desenho vira o nome do arquivo. A resolução chega a 2 pixels por ponto, limitada a 4096 pixels no maior lado para controlar o uso de memória. Desenhos vazios não podem ser exportados. O PNG é uma imagem; não permite reabrir os objetos para edição.
