@@ -196,3 +196,85 @@ struct DrawingArchive: Codable {
         }
     }
 }
+
+extension Element {
+    /// Recognize a single closed outline; uncertain or open strokes remain editable ink.
+    mutating func recognizeFreehandShape() {
+        guard kind == .pen, points.count >= 8,
+              points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return }
+        func distance(_ a: Point, _ b: Point) -> Double { hypot(a.x - b.x, a.y - b.y) }
+        var outline = points
+        let totalLength = zip(points, points.dropFirst()).reduce(0.0) { $0 + distance($1.0, $1.1) }
+        // A short lead-in or overshoot should not enlarge the fitted shape.
+        // Trim only when the other endpoint actually meets that part of the stroke.
+        let closureTolerance = min(bounds.width, bounds.height) * 0.12
+        if distance(points[0], points.last!) > closureTolerance {
+            var bestDistance = closureTolerance
+            var first = 0, last = points.count - 1
+            var walked = 0.0
+            for i in 1..<points.count {
+                walked += distance(points[i - 1], points[i])
+                if walked > totalLength * 0.15 { break }
+                let gap = distance(points[i], points.last!)
+                if gap < bestDistance { bestDistance = gap; first = i }
+            }
+            walked = 0
+            for i in stride(from: points.count - 2, through: 0, by: -1) {
+                walked += distance(points[i], points[i + 1])
+                if walked > totalLength * 0.15 { break }
+                let gap = distance(points[0], points[i])
+                if gap < bestDistance { bestDistance = gap; first = 0; last = i }
+            }
+            outline = Array(points[first...last])
+        }
+        let box = Element(kind: .pen, start: outline[0], end: outline.last!, points: outline).bounds
+        guard box.width >= 12, box.height >= 12 else { return }
+        let normalized = outline.map { Point(($0.x - box.midX) / (box.width / 2),
+                                            ($0.y - box.midY) / (box.height / 2)) }
+        guard distance(normalized[0], normalized.last!) < 0.7 else { return }
+        // Uniform arc-length samples avoid giving pauses and slow corners extra weight.
+        var lengths = [0.0]
+        for i in 1..<normalized.count {
+            lengths.append(lengths.last! + distance(normalized[i - 1], normalized[i]))
+        }
+        let length = lengths.last!
+        guard length >= 4.5, length <= 10 else { return }
+        var samples: [Point] = []
+        var segment = 1
+        for i in 0..<96 {
+            let target = length * Double(i) / 95
+            while segment < lengths.count - 1 && lengths[segment] < target { segment += 1 }
+            let a = normalized[segment - 1], b = normalized[segment]
+            let fraction = (target - lengths[segment - 1]) / max(0.000001, lengths[segment] - lengths[segment - 1])
+            samples.append(Point(a.x + (b.x - a.x) * fraction, a.y + (b.y - a.y) * fraction))
+        }
+        // Require one trip around the center, without substantial backtracking.
+        var turning = 0.0, travel = 0.0
+        for i in 1..<samples.count {
+            var delta = atan2(samples[i].y, samples[i].x) - atan2(samples[i - 1].y, samples[i - 1].x)
+            if delta > .pi { delta -= 2 * .pi }
+            if delta < -.pi { delta += 2 * .pi }
+            turning += delta; travel += abs(delta)
+        }
+        guard abs(turning) > 5.4, travel < 8 else { return }
+        let candidates: [ElementKind] = [.rectangle, .ellipse, .diamond]
+        let scores = candidates.map { kind -> (ElementKind, Double) in
+            let errors = samples.map { point -> Double in
+                let x = abs(point.x), y = abs(point.y)
+                switch kind {
+                case .rectangle: return abs(max(x, y) - 1)
+                case .diamond: return abs(x + y - 1) / sqrt(2)
+                default: return abs(hypot(x, y) - 1)
+                }
+            }
+            return (kind, sqrt(errors.reduce(0) { $0 + $1 * $1 } / Double(errors.count)))
+        }.sorted { $0.1 < $1.1 }
+        // Favor the closest supported shape for rough, almost-closed outlines.
+        // Closure and winding checks above still exclude open strokes and scribbles.
+        guard scores[0].1 < 0.22, scores[1].1 - scores[0].1 > 0.01 else { return }
+        kind = scores[0].0
+        start = Point(box.minX, box.minY)
+        end = Point(box.maxX, box.maxY)
+        points = []
+    }
+}

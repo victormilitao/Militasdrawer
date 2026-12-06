@@ -430,11 +430,14 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
             updateDraggedElement(at: p)
         case .ended:
             if !navigating { updateDraggedElement(at: p) }
+            if store.tool == .pen, let i = store.drawing.elements.firstIndex(where: { $0.id == activeID }) {
+                store.drawing.elements[i].recognizeFreehandShape()
+            }
             if let id = activeID, let e = store.drawing.elements.first(where: { $0.id == id }), store.tool != .select {
                 if hypot(e.end.x - e.start.x, e.end.y - e.start.y) < 4 && e.kind != .pen { store.drawing.elements.removeAll { $0.id == id } }
                 else {
                     store.selected = id
-                    if e.kind != .pen { store.tool = .select }
+                    if store.tool != .pen { store.tool = .select }
                 }
             }
             if let before { store.commit(from: before) }; before = nil; arrowEndpoint = nil; activeID = nil; marquee = nil; movingIDs = []

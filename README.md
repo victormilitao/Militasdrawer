@@ -13,7 +13,7 @@ Primeira versão de um editor nativo de diagramas e ideias para iPhone e iPad, e
 
 - Retângulo, elipse e losango: escolha a ferramenta e arraste no quadro.
 - Seta: arraste entre formas para conectar suas bordas. Ao mover uma forma, a conexão acompanha. Também permite setas livres. Para corrigir uma conexão, selecione a seta e arraste o círculo de uma das pontas até a forma desejada.
-- Desenho livre: arraste com dedo ou Apple Pencil; espessura fixa nesta versão.
+- Desenho livre: arraste com dedo ou Apple Pencil; ao soltar, contornos fechados de retângulos, círculos/elipses e losangos são convertidos em formas editáveis. Traços abertos ou incertos continuam como desenho livre. A ferramenta permanece ativa para desenhar em sequência; espessura fixa nesta versão.
 - Texto: escolha Texto e toque no quadro; para editar, selecione o texto e use o botão de edição.
 - Seleção: toque para selecionar; arraste o objeto para mover. A lixeira apaga o selecionado.
 - Duplicação: selecione um objeto e toque no botão Duplicar ao lado de desfazer/refazer no cabeçalho. A cópia aparece ligeiramente deslocada e fica selecionada. Dois toques no objeto continuam editando o texto.
@@ -76,8 +76,8 @@ geometria própria inspirada no símbolo do cabeçalho. Para regenerar no macOS:
 swift scripts/generate-app-icon.swift
 ```
 
-O target usa `AppIcon` em Debug e Release. A versão inicial de testes continua
-`0.2.0`, build `3`, com Bundle ID `com.victormilitao.Militasdrawer`.
+O target usa `AppIcon` em Debug e Release. A versão atual de testes é
+`0.1.2`, build `4`, com Bundle ID `com.victormilitao.Militasdrawer`.
 
 O próximo passo é criar o registro no App Store Connect: Apps → + → Novo App,
 plataforma iOS, nome Militasdraw, idioma principal Inglês (EUA), o Bundle
