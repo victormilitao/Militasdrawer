@@ -41,12 +41,25 @@ struct Element: Codable, Equatable, Identifiable {
         return CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
     }
     var isShape: Bool { [.rectangle, .ellipse, .diamond].contains(kind) }
+    var hasResizeCorners: Bool { isShape || kind == .pen }
     mutating func resize(corner: ResizeCorner, dx: Double, dy: Double) {
-        guard isShape else { return }
-        let fixed = corner.opposite.point(in: bounds)
-        let dragged = corner.point(in: bounds).moved(dx, dy)
-        start = fixed
-        end = dragged
+        guard hasResizeCorners else { return }
+        let box = bounds
+        let fixed = corner.opposite.point(in: box)
+        let handle = corner.point(in: box)
+        if kind == .pen {
+            let scaleX = box.width == 0 ? 1 : 1 + dx / (handle.x - fixed.x)
+            let scaleY = box.height == 0 ? 1 : 1 + dy / (handle.y - fixed.y)
+            func scaled(_ p: Point) -> Point {
+                Point(fixed.x + (p.x - fixed.x) * scaleX, fixed.y + (p.y - fixed.y) * scaleY)
+            }
+            start = scaled(start)
+            end = scaled(end)
+            points = points.map(scaled)
+        } else {
+            start = fixed
+            end = handle.moved(dx, dy)
+        }
     }
     mutating func move(dx: Double, dy: Double) {
         start = start.moved(dx, dy); end = end.moved(dx, dy)

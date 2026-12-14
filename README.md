@@ -13,7 +13,7 @@ Primeira versão de um editor nativo de diagramas e ideias para iPhone e iPad, e
 
 - Retângulo, elipse e losango: escolha a ferramenta e arraste no quadro.
 - Seta: arraste entre formas para conectar suas bordas. Ao mover uma forma, a conexão acompanha. Também permite setas livres. Para corrigir uma conexão, selecione a seta e arraste o círculo de uma das pontas até a forma desejada.
-- Desenho livre: arraste com dedo ou Apple Pencil; ao soltar, contornos fechados de retângulos, círculos/elipses e losangos são convertidos em formas editáveis. Traços abertos ou incertos continuam como desenho livre. A ferramenta permanece ativa para desenhar em sequência; espessura fixa nesta versão.
+- Para desenhar à mão livre, toque no lápis com brilhos e arraste com o dedo ou o Apple Pencil. Ao soltar, o app reconhece contornos de retângulos, círculos, elipses e losangos. Traços abertos ou incertos conservam o desenho original. Em ambos os casos, a ferramenta Selecionar é ativada e você pode arrastar uma alça de canto para redimensionar o objeto.
 - Texto: escolha Texto e toque no quadro; para editar, selecione o texto e use o botão de edição.
 - Seleção: toque para selecionar; arraste o objeto para mover. A lixeira apaga o selecionado.
 - Duplicação: selecione um objeto e toque no botão Duplicar ao lado de desfazer/refazer no cabeçalho. A cópia aparece ligeiramente deslocada e fica selecionada. Dois toques no objeto continuam editando o texto.
@@ -61,7 +61,7 @@ Os testes de interface podem ser executados com ⌘U no Xcode, selecionando um s
 
 ## Limites e próximos passos
 
-Esta é uma base funcional para desenvolvimento, não uma versão pronta para a App Store. Ainda faltam redimensionamento/rotação, seleção múltipla, agrupamento, imagens, roteamento de conectores e preparação da loja. Acessibilidade do conteúdo individual do quadro e suporte avançado ao Apple Pencil (pressão, rejeição de palma, hover) precisam evoluir. Gestos e latência do Pencil precisam de validação em aparelho físico.
+Esta é uma base funcional para desenvolvimento, não uma versão pronta para a App Store. Ainda faltam rotação, agrupamento, imagens, roteamento de conectores e preparação da loja. Acessibilidade do conteúdo individual do quadro e suporte avançado ao Apple Pencil (pressão, rejeição de palma, hover) precisam evoluir. Gestos e latência do Pencil precisam de validação em aparelho físico.
 
 O formato `.excalidraw` ainda não é compatível com o formato próprio do app.
 

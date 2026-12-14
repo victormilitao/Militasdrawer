@@ -226,7 +226,7 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
     private func basePath(_ e: Element) -> UIBezierPath {
         let b = e.bounds
         switch e.kind {
-        case .rectangle: return UIBezierPath(roundedRect: b, cornerRadius: min(24, min(b.width, b.height) * 0.22))
+        case .rectangle: return UIBezierPath(roundedRect: b, cornerRadius: min(16, min(b.width, b.height) * 0.15))
         case .ellipse: return UIBezierPath(ovalIn: b)
         case .diamond:
             let p = UIBezierPath(); p.move(to: CGPoint(x: b.midX, y: b.minY)); p.addLine(to: CGPoint(x: b.maxX, y: b.midY)); p.addLine(to: CGPoint(x: b.midX, y: b.maxY)); p.addLine(to: CGPoint(x: b.minX, y: b.midY)); p.close(); return p
@@ -298,11 +298,11 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
                 if e.isShape && !e.text.isEmpty && (!includesSelection || e.id != editingShapeID) { drawShapeText(e, color: color, context: ctx) }
             }
             if includesSelection && store.selectedIDs.contains(e.id) {
-                let box = p.bounds.insetBy(dx: -7 / scale, dy: -7 / scale)
+                let box = (e.hasResizeCorners ? e.bounds : p.bounds).insetBy(dx: -7 / scale, dy: -7 / scale)
                 let selection = UIBezierPath(roundedRect: box, cornerRadius: 5 / scale)
                 UIColor(hex: "1E3A8A").setStroke(); selection.lineWidth = 1 / scale
                 selection.stroke()
-                if e.isShape && store.selectedIDs.count == 1 && marquee == nil {
+                if e.hasResizeCorners && store.selectedIDs.count == 1 && marquee == nil {
                     for corner in ResizeCorner.allCases {
                         let point = corner.point(in: box)
                         let handle = UIBezierPath(ovalIn: CGRect(x: point.x - 4 / scale, y: point.y - 4 / scale, width: 8 / scale, height: 8 / scale))
@@ -385,7 +385,7 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
             navigating = store.tool == .hand
             if navigating { return }
             if store.tool == .select {
-                if let selected = store.drawing.elements.first(where: { $0.id == store.selected }), selected.isShape {
+                if let selected = store.drawing.elements.first(where: { $0.id == store.selected }), selected.hasResizeCorners {
                     let box = selected.bounds.insetBy(dx: -7 / scale, dy: -7 / scale)
                     resizeCorner = ResizeCorner.allCases.min { a, b in
                         let pa = a.point(in: box), pb = b.point(in: box)
@@ -437,7 +437,7 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
                 if hypot(e.end.x - e.start.x, e.end.y - e.start.y) < 4 && e.kind != .pen { store.drawing.elements.removeAll { $0.id == id } }
                 else {
                     store.selected = id
-                    if store.tool != .pen { store.tool = .select }
+                    store.tool = .select
                 }
             }
             if let before { store.commit(from: before) }; before = nil; arrowEndpoint = nil; activeID = nil; marquee = nil; movingIDs = []

@@ -44,6 +44,23 @@ final class FreehandTests: XCTestCase {
             XCTAssertEqual(ink, original)
         }
     }
+
+    func testResizingInkScalesEverySampleAroundTheOppositeCorner() {
+        let points = [Point(30, 20), Point(10, 40), Point(20, 10), Point(50, 30)]
+        var ink = Element(kind: .pen, start: points[0], end: points[3], points: points)
+        ink.resize(corner: .bottomLeft, dx: -40, dy: 30)
+        XCTAssertEqual(ink.points, [Point(10, 30), Point(-30, 70), Point(-10, 10), Point(50, 50)])
+        XCTAssertEqual(ink.start, ink.points.first)
+        XCTAssertEqual(ink.end, ink.points.last)
+        XCTAssertEqual(ink.bounds, CGRect(x: -30, y: 10, width: 80, height: 60))
+    }
+
+    func testResizingFlatStrokeAcrossFixedCornerKeepsItFlat() {
+        let points = [Point(4, 12), Point(4, 20), Point(4, 28)]
+        var ink = Element(kind: .pen, start: points[0], end: points[2], points: points)
+        ink.resize(corner: .bottomRight, dx: 10, dy: -32)
+        XCTAssertEqual(ink.points, [Point(4, 12), Point(4, 4), Point(4, -4)])
+    }
     func testRectangleWithSlopingBottomAndLeadInFromReportedExample() {
         let vertices = [Point(69, 46), Point(73, 60), Point(73, 171), Point(120, 171),
                         Point(155, 174), Point(210, 183), Point(290, 201), Point(370, 218),

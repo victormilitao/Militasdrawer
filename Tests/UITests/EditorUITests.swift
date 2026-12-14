@@ -218,11 +218,12 @@ final class EditorUITests: XCTestCase {
         app.launch()
         let canvas = app.otherElements["drawingCanvas"]
         XCTAssertTrue(canvas.waitForExistence(timeout: 10))
-        for tool in ["Selecionar", "Navegar", "Retângulo", "Elipse", "Losango", "Seta", "Desenhar", "Texto"] {
+        for tool in ["Selecionar", "Navegar", "shapePickerButton", "Seta", "Desenhar", "Texto"] {
             XCTAssertTrue(app.buttons[tool].isHittable, "Ferramenta deve caber na tela: \(tool)")
         }
-        for tool in ["Retângulo", "Elipse", "Losango"] {
-            app.buttons[tool].tap()
+        for tool in ["rectangle", "ellipse", "diamond"] {
+            app.buttons["shapePickerButton"].tap()
+            app.buttons["shapeOption_\(tool)"].tap()
             canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.2)).press(forDuration: 0.1, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
             XCTAssertTrue(app.buttons["Selecionar"].isSelected)
             XCTAssertEqual(canvas.value as? String, "1 elementos")
@@ -282,12 +283,13 @@ final class EditorUITests: XCTestCase {
         app.launch()
         let canvas = app.otherElements["drawingCanvas"]
         XCTAssertTrue(canvas.waitForExistence(timeout: 10))
-        app.buttons["Losango"].tap()
+        app.buttons["shapePickerButton"].tap()
+        app.buttons["shapeOption_diamond"].tap()
         canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.2)).press(forDuration: 0.1, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
         app.buttons["Desenhar"].tap()
         canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.65)).press(forDuration: 0.1, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.8)))
         XCTAssertEqual(canvas.value as? String, "2 elementos")
-        app.buttons["Selecionar"].tap()
+        XCTAssertTrue(app.buttons["Selecionar"].isSelected)
         canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.35)).press(forDuration: 0.1, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.4)))
         app.buttons["Excluir seleção"].tap()
         XCTAssertEqual(canvas.value as? String, "1 elementos")
@@ -303,6 +305,36 @@ final class EditorUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Desfazer"].isHittable)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "Editor em paisagem"; shot.lifetime = .keepAlways; add(shot)
+    }
+
+    @MainActor func testFreehandStrokeCanBeResizedOnTheNextDrag() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing-reset", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+        app.launch()
+        let canvas = app.otherElements["drawingCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 10))
+        func point(_ x: Double, _ y: Double) -> XCUICoordinate {
+            canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+        }
+
+        app.buttons["Desenhar"].tap()
+        XCTAssertTrue(app.staticTexts["Desenhe um círculo, uma elipse, um retângulo ou um losango e solte para criar a forma."].exists)
+        point(0.2, 0.3).press(forDuration: 0.1, thenDragTo: point(0.5, 0.5))
+        XCTAssertTrue(app.buttons["Selecionar"].isSelected)
+        let deleteSelection = app.buttons["Excluir seleção"]
+        XCTAssertTrue(deleteSelection.isEnabled)
+
+        point(0.5, 0.5).press(forDuration: 0.1, thenDragTo: point(0.75, 0.7))
+        XCTAssertEqual(canvas.value as? String, "1 elementos")
+        point(0.8, 0.3).tap()
+        XCTAssertTrue(deleteSelection.wait(for: \.isEnabled, toEqual: false, timeout: 3))
+        point(0.64, 0.62).tap()
+        XCTAssertTrue(deleteSelection.wait(for: \.isEnabled, toEqual: true, timeout: 3))
+        app.buttons["Desfazer"].tap()
+        point(0.38, 0.42).tap()
+        XCTAssertTrue(deleteSelection.wait(for: \.isEnabled, toEqual: true, timeout: 3))
+        point(0.64, 0.62).tap()
+        XCTAssertTrue(deleteSelection.wait(for: \.isEnabled, toEqual: false, timeout: 3))
     }
 
 }

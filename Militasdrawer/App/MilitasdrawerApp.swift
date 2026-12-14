@@ -25,6 +25,7 @@ struct EditorView: View {
     @State private var proposedName = ""
     @State private var titleFrame: CGRect = .zero
     private let accent = Color(uiColor: UIColor(hex: "1E3A8A"))
+    private let freehandHint = String(localized: "Draw a circle, ellipse, rectangle, or diamond and lift to create the shape.")
     var body: some View {
         ZStack(alignment: .leading) {
             VStack(spacing: 0) {
@@ -35,7 +36,8 @@ struct EditorView: View {
                     if store.drawing.elements.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(String(localized: "Space for your\nnext idea.")).font(.system(size: sizeClass == .regular ? 28 : 22, weight: .semibold, design: .rounded))
-                            Text(String(localized: "Choose a shape and drag to get started.")).font(.caption).foregroundStyle(.secondary)
+                            Text(store.tool == .pen ? freehandHint : String(localized: "Choose a shape and drag to get started."))
+                                .font(.caption).foregroundStyle(.secondary)
                         }.padding(24).padding(.top, 24).allowsHitTesting(false)
                     }
                 }
@@ -322,11 +324,22 @@ struct EditorView: View {
                                 Image(systemName: tool.icon)
                                     .font(.system(size: 17, weight: .medium))
                                     .frame(width: 36, height: 36)
+                                    .overlay(alignment: .topTrailing) {
+                                        if tool == .pen {
+                                            Image(systemName: "sparkles")
+                                                .font(.system(size: 11, weight: .semibold))
+                                                .padding(2)
+                                                .accessibilityHidden(true)
+                                        }
+                                    }
                                     .foregroundStyle(store.tool == tool ? accent : Color(uiColor: UIColor(hex: "526078")))
                                     .background(store.tool == tool ? accent.opacity(0.10) : Color.clear, in: RoundedRectangle(cornerRadius: 9))
                                     .frame(width: 44, height: 44)
                                     .contentShape(Rectangle())
-                            }.accessibilityLabel(tool.title).help(tool.title).accessibilityAddTraits(store.tool == tool ? .isSelected : [])
+                            }
+                            .accessibilityLabel(tool.title)
+                            .help(tool == .pen ? freehandHint : tool.title)
+                            .accessibilityAddTraits(store.tool == tool ? .isSelected : [])
                         }
                     }
                 }

@@ -346,6 +346,23 @@
         }
       }
     },
+    "Draw a circle, ellipse, rectangle, or diamond and lift to create the shape.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw a circle, ellipse, rectangle, or diamond and lift to create the shape."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desenhe um círculo, uma elipse, um retângulo ou um losango e solte para criar a forma."
+          }
+        }
+      }
+    },
     "Duplicate Object": {
       "extractionState": "manual",
       "localizations": {
