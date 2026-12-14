@@ -1,6 +1,45 @@
 import XCTest
 
 final class EditorUITests: XCTestCase {
+    @MainActor func testArrowFollowsSourceWhenDragStartsAtItsEdge() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing-reset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let canvas = app.otherElements["drawingCanvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 10))
+        func point(_ x: Double, _ y: Double) -> XCUICoordinate {
+            canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+        }
+        for left in [0.15, 0.65] {
+            app.buttons["shapePickerButton"].tap()
+            app.buttons["shapeOption_rectangle"].tap()
+            point(left, 0.25).press(forDuration: 0.1, thenDragTo: point(left + 0.2, 0.45))
+        }
+        app.buttons["Arrow"].tap()
+        point(0.35, 0.35).press(forDuration: 0.1, thenDragTo: point(0.75, 0.35))
+        point(0.25, 0.35).press(forDuration: 0.1, thenDragTo: point(0.25, 0.65))
+
+        // The space between the shapes should contain only the new diagonal.
+        let delete = app.buttons["Delete Selection"]
+        point(0.5, 0.35).tap()
+        XCTAssertTrue(delete.wait(for: \.isEnabled, toEqual: false, timeout: 3))
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(delete.wait(for: \.isEnabled, toEqual: true, timeout: 3))
+
+        // Pull the selected arrow's start into empty space, then reconnect it.
+        point(0.35, 0.59).press(forDuration: 0.1, thenDragTo: point(0.25, 0.35))
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(delete.wait(for: \.isEnabled, toEqual: false, timeout: 3))
+        point(0.5, 0.35).tap()
+        XCTAssertTrue(delete.wait(for: \.isEnabled, toEqual: true, timeout: 3))
+        point(0.25, 0.35).press(forDuration: 0.1, thenDragTo: point(0.25, 0.65))
+        point(0.25, 0.65).press(forDuration: 0.1, thenDragTo: point(0.25, 0.25))
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(delete.wait(for: \.isEnabled, toEqual: false, timeout: 3))
+        point(0.5, 0.30).tap()
+        XCTAssertTrue(delete.wait(for: \.isEnabled, toEqual: true, timeout: 3))
+    }
+
     @MainActor func testExportDrawingOpensShareSheet() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing-reset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

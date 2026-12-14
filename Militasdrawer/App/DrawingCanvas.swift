@@ -23,6 +23,7 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
     var scale: CGFloat = 1
     var offset = CGPoint(x: 32, y: 60)
     var resetID: UUID
+    private let drawingPan = UIPanGestureRecognizer()
     private var before: Drawing?
     private var origin = Point(0, 0)
     private var activeID: UUID?
@@ -42,8 +43,8 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
         backgroundColor = .white; isMultipleTouchEnabled = true
         // Redraw at the new bounds on rotation instead of stretching the cached drawing.
         contentMode = .redraw
-        let pan = UIPanGestureRecognizer(target: self, action: #selector(drag(_:)))
-        pan.maximumNumberOfTouches = 1; addGestureRecognizer(pan)
+        drawingPan.addTarget(self, action: #selector(drag(_:)))
+        drawingPan.maximumNumberOfTouches = 1; addGestureRecognizer(drawingPan)
         let navigation = UIPanGestureRecognizer(target: self, action: #selector(navigate(_:)))
         navigation.minimumNumberOfTouches = 2; navigation.delegate = self; addGestureRecognizer(navigation)
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinch(_:)))
@@ -52,7 +53,7 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(editShapeText(_:)))
         doubleTap.numberOfTapsRequired = 2; addGestureRecognizer(doubleTap)
         tap.require(toFail: doubleTap)
-        pan.delegate = self; tap.delegate = self; doubleTap.delegate = self
+        drawingPan.delegate = self; tap.delegate = self; doubleTap.delegate = self
         shapeTextEditor.delegate = self
         shapeTextEditor.backgroundColor = .clear
         shapeTextEditor.textAlignment = .center
@@ -68,7 +69,12 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        !(touch.view?.isDescendant(of: shapeTextEditor) ?? false)
+        guard touch.view?.isDescendant(of: shapeTextEditor) != true else { return false }
+        if gestureRecognizer === drawingPan && drawingPan.numberOfTouches == 0 {
+            // A pan can cross the shape's edge before UIKit recognizes the drag.
+            origin = world(touch.location(in: self))
+        }
+        return true
     }
     func syncTextEditor() {
         guard let id = store.inlineTextID, let shape = store.drawing.elements.first(where: { $0.id == id }) else {
@@ -374,12 +380,10 @@ final class CanvasView: UIView, UIGestureRecognizerDelegate, UITextViewDelegate 
         } else if store.tool == .select { store.selected = hit(p) }
     }
     @objc func drag(_ g: UIPanGestureRecognizer) {
-        let location = g.location(in: self), p = world(location)
+        let p = world(g.location(in: self))
         switch g.state {
         case .began:
             finishShapeText()
-            let translation = g.translation(in: self)
-            origin = world(CGPoint(x: location.x - translation.x, y: location.y - translation.y))
             before = store.drawing; startingOffset = offset; resizeCorner = nil; arrowEndpoint = nil; activeID = nil
             selectionBeforeDrag = store.selectedIDs; movingIDs = []; marquee = nil
             navigating = store.tool == .hand
